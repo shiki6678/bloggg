@@ -5,6 +5,8 @@ import RecentPosts from './components/RecentPosts.vue'
 import ArticleMeta from './components/ArticleMeta.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import NotFound from './components/NotFound.vue'
+import OpeningBook from './components/OpeningBook.vue'
+import { useSectionEntrance } from './useSectionEntrance'
 import './style.css'
 
 export default {
@@ -14,6 +16,7 @@ export default {
   },
   Layout: defineComponent({
     setup() {
+      useSectionEntrance()
       // The async search dialog can unmount before its focus trap restores focus.
       let frame = 0
       function restoreSearchFocus(event: KeyboardEvent) {
@@ -30,6 +33,8 @@ export default {
         cancelAnimationFrame(frame)
       })
       return () => h(DefaultTheme.Layout, null, {
+        'home-hero-info-before': () => h(OpeningBook),
+        'home-features-before': () => h('h2', { class: 'section-heading' }, '文章分区'),
         'home-features-after': () => h(RecentPosts),
         'layout-bottom': () => h(SiteFooter),
         'not-found': () => h(NotFound)

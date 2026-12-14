@@ -8,7 +8,7 @@ const base = siteBase(process.env.SITE_BASE)
 const { sidebar, srcExclude, articles } = scan()
 
 const sections = site.sections.map(({ slug, title, description, icon }) => ({
-  title, details: description, link: `/${slug}/`, icon
+  title, details: description, link: `/${slug}/`, linkText: '进入栏目', icon
 }))
 
 export default defineConfig({

@@ -9,12 +9,14 @@ defineProps<{ posts: readonly PostSummary[], recent?: boolean, archive?: boolean
 <template>
   <ul v-if="posts.length" class="posts vp-raw" :class="{ compact: archive }">
     <li v-for="post in posts" :key="post.url">
-      <time :datetime="post.date">{{ archive ? post.date.slice(5) : post.date }}</time>
-      <div class="summary">
-        <a :href="withBase(post.url)">{{ post.title }}</a>
-        <p v-if="!archive">{{ post.description }}</p>
-      </div>
-      <span v-if="recent || archive">{{ sectionName(post.section) }}</span>
+      <a :href="withBase(post.url)" :aria-label="post.title">
+        <time :datetime="post.date">{{ archive ? post.date.slice(5) : post.date }}</time>
+        <div class="summary">
+          <strong>{{ post.title }}</strong>
+          <p v-if="!archive">{{ post.description }}</p>
+        </div>
+        <span v-if="recent || archive">{{ sectionName(post.section) }}</span>
+      </a>
     </li>
   </ul>
   <div v-else class="empty">
@@ -30,28 +32,43 @@ defineProps<{ posts: readonly PostSummary[], recent?: boolean, archive?: boolean
 <style scoped>
 .posts, .empty { border-top: 1px solid var(--line); }
 .posts { list-style: none; padding: 0; margin: 0; }
-.posts li {
+.posts li { border-bottom: 1px solid var(--line); margin: 0; }
+.posts li > a {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 4px 16px;
   padding: 24px 0;
-  border-bottom: 1px solid var(--line);
-  margin: 0;
+  color: var(--ink);
+  text-decoration: none;
 }
-.compact li { padding: 16px 0; grid-template-columns: 64px minmax(0, 1fr) auto; }
+.posts li > a::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px -12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--wash), transparent);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: transform .2s, opacity .2s;
+}
+.posts li > a:is(:hover, :focus-visible, :active)::before { opacity: 1; transform: none; }
+.posts li > a:is(:hover, :focus-visible, :active) strong { color: var(--accent); }
+.compact li > a { padding: 16px 0; grid-template-columns: 64px minmax(0, 1fr) auto; }
 .posts time, .posts span, .summary p, .empty { color: var(--muted); font-size: 14px; }
 time { font-variant-numeric: tabular-nums; }
 .summary { overflow-wrap: anywhere; }
-.summary a { font-size: 17px; line-height: 1.6; font-weight: 600; color: var(--ink); text-decoration: none; }
-.summary a:hover, .summary a:focus-visible { color: var(--accent); text-decoration: underline; }
+.summary strong { font-size: 17px; line-height: 1.6; font-weight: 600; transition: color .18s; }
 .summary p { margin: 4px 0 0; line-height: 1.8; }
 .empty { display: flex; align-items: center; flex-direction: column; gap: 12px; padding: 48px 0; }
 .empty svg { color: var(--accent); }
 .empty a { padding: 12px; }
 @media (max-width: 639px) {
-  .posts li { grid-template-columns: 1fr auto; padding: 16px 0; }
+  .posts li > a { grid-template-columns: 1fr auto; padding: 16px 0; }
   .summary { grid-area: 2 / 1 / auto / -1; }
-  .summary a { display: flex; align-items: center; min-height: 44px; }
 }
 </style>
