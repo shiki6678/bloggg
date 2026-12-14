@@ -1,7 +1,7 @@
-import { onMounted, watch } from 'vue'
+import { onMounted, watch, type Ref } from 'vue'
 import { useData } from 'vitepress'
 
-export function useSectionEntrance() {
+export function useSectionEntrance(showIntro: Ref<boolean>) {
   const { page } = useData()
   onMounted(() => {
     if (!('IntersectionObserver' in window)) return
@@ -13,7 +13,7 @@ export function useSectionEntrance() {
         for (const { target, isIntersecting } of entries) {
           if (!isIntersecting) continue
           observer.unobserve(target)
-          if (!reduced.matches) target.classList.add('slide-in')
+          if (!showIntro.value && !reduced.matches) target.classList.add('slide-in')
         }
       })
       document.querySelectorAll('.VPFeatures .item, .posts > li, .section-page > h1, .recent header, .section-heading')

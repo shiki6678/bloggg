@@ -1,6 +1,7 @@
 :root {
   color-scheme: dark;
   --paper: #18181b;
+  --intro-bg: #0b0b0c;
   --surface: #202024;
   --ink: #f0f0f3;
   --muted: #b0b0bc;
@@ -191,13 +192,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .vp-doc h1 { font-size: 28px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .VPHero .heading, .VPHero .tagline, .VPHero .actions {
-    animation: intro-rise .58s cubic-bezier(.2,.75,.25,1) backwards;
-  }
-  .VPHero .heading { animation-delay: .1s; }
-  .VPHero .tagline { animation-delay: .2s; }
-  .VPHero .actions { animation-delay: .3s; }
-  .VPHero .actions:focus-within, .slide-in:focus-within { animation: none; }
+  .slide-in:focus-within { animation: none; }
   .slide-in, .VPSidebarItem.collapsible:not(.collapsed) > .items {
     animation: section-in .42s cubic-bezier(.2,.75,.25,1) backwards;
   }
@@ -206,9 +201,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .posts li:nth-child(3) { animation-delay: .1s; }
   .VPFeatures .VPFeature.link:is(:hover, :focus-visible) { transform: translateY(-3px); }
   .VPFeature:is(:hover, :focus-visible) .link-text-icon { transform: translateX(4px); }
-}
-@keyframes intro-rise {
-  from { transform: translateY(14px); opacity: 0; }
 }
 @keyframes section-in {
   from { transform: translateX(-14px); opacity: .45; }

@@ -1,11 +1,11 @@
-import { defineComponent, h, onMounted, onUnmounted } from 'vue'
-import type { Theme } from 'vitepress'
+import { defineComponent, h, onMounted, onUnmounted, ref } from 'vue'
+import { useData, type Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import RecentPosts from './components/RecentPosts.vue'
 import ArticleMeta from './components/ArticleMeta.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import NotFound from './components/NotFound.vue'
-import OpeningBook from './components/OpeningBook.vue'
+import HomeIntro from './components/HomeIntro.vue'
 import { useSectionEntrance } from './useSectionEntrance'
 import './style.css'
 
@@ -16,7 +16,9 @@ export default {
   },
   Layout: defineComponent({
     setup() {
-      useSectionEntrance()
+      const { frontmatter } = useData()
+      const showIntro = ref(frontmatter.value.layout === 'home')
+      useSectionEntrance(showIntro)
       // The async search dialog can unmount before its focus trap restores focus.
       let frame = 0
       function restoreSearchFocus(event: KeyboardEvent) {
@@ -33,7 +35,9 @@ export default {
         cancelAnimationFrame(frame)
       })
       return () => h(DefaultTheme.Layout, null, {
-        'home-hero-info-before': () => h(OpeningBook),
+        'layout-top': () => showIntro.value && frontmatter.value.layout === 'home'
+          ? h(HomeIntro, { onFinish: () => { showIntro.value = false } })
+          : null,
         'home-features-before': () => h('h2', { class: 'section-heading' }, '文章分区'),
         'home-features-after': () => h(RecentPosts),
         'layout-bottom': () => h(SiteFooter),

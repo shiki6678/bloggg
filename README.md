@@ -1,4 +1,4 @@
-# 个人笔记
+# shiki667
 
 静态中文博客，使用 VitePress 1.6.4、Vue 3、TypeScript 和原生 CSS。站名、简介、栏目、分组显示名和公开链接集中在 [site.ts](.vitepress/config/site.ts)。
 
@@ -25,7 +25,9 @@ npm run docs:dev
 
 在栏目页点击分类标题或右侧箭头即可展开文章，再点一次收起。打开文章时，所在分类自动展开，当前标题高亮。手机上先点「栏目目录」。
 
-首页的笔记本和站名会依次出现，开屏期间仍可操作。文章分区和列表进入视口时滑入，悬停或键盘聚焦时高亮。文章整行都可点击。系统启用「减少动态效果」后会跳过动画，保留高亮。
+直接打开首页时，站名和简介在同一画面淡入，1.6 秒后移除开屏层。按键、点击或滚动可以提前结束，站内返回首页时不重播。系统启用「减少动态效果」或关闭 JavaScript 时，直接显示静态首页。
+
+文章分区和列表滚动进入视口时滑入，悬停或键盘聚焦时高亮。文章整行都可点击。
 
 直接放在 `docs/tech/` 和 `docs/life/` 的文章分别归入「技术笔记」和「生活随笔」。新建子目录并放入文章即可增加分类。例如 `docs/tech/web/` 下的文章会出现在「Web 开发」中。分类名由 [site.ts](.vitepress/config/site.ts) 的 `groups` 按相对路径映射，未配置时使用目录名。空目录不会显示。若用 `order.json` 将目录排在两篇直属文章之间，后续分组会加上序号，以保持阅读顺序。
 
@@ -46,7 +48,7 @@ npm run docs:preview
 
 ## 静态托管
 
-正式站点为 [个人笔记](https://bloggg-9br.pages.dev/)。Cloudflare Pages 项目 `bloggg` 已关联 [shiki6678/bloggg](https://github.com/shiki6678/bloggg)。推送到 `main` 后，Pages 自动构建并发布生产版本。
+正式站点为 [shiki667](https://bloggg-9br.pages.dev/)。Cloudflare Pages 项目 `bloggg` 已关联 [shiki6678/bloggg](https://github.com/shiki6678/bloggg)。推送到 `main` 后，Pages 自动构建并发布生产版本。
 
 在仓库根目录使用 `NODE_VERSION=22` 和 `SITE_BASE=/`。平台按锁文件安装依赖后执行 `npm run typecheck && npm run docs:build`，只发布 `dist` 目录，保留 `404.html`。
 

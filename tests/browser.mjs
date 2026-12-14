@@ -121,7 +121,9 @@ async function check(base, empty) {
     await el('.missing h1').waitFor()
     assert.equal(await el('.missing a').first().getAttribute('href'), base)
     await go('/')
-    assert.equal(await el('.opening-book').count(), 1)
+    const intro = el('.home-intro')
+    await intro.waitFor({ state: 'detached' })
+    assert.equal(await el('.VPHero .name').innerText(), 'shiki667')
     assert.equal(await el('.VPHero .heading').evaluate(e => getComputedStyle(e).animationName), 'none')
     assert.equal(await el('.slide-in').count(), 0)
     if (empty) {
@@ -132,11 +134,37 @@ async function check(base, empty) {
       return
     }
     await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: 320, height: 640 })
+    await go('/')
+    await intro.waitFor()
+    assert.equal(await intro.locator('.intro-name').innerText(), 'shiki667')
+    assert.equal(await intro.locator('.intro-description').innerText(), await el('.VPHero .tagline').innerText())
+    assert.equal(await intro.evaluate(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight), true)
+    await fits()
+    await key('Tab')
+    await intro.waitFor({ state: 'detached', timeout: 800 })
+    assert.ok(await el('.VPSkipLink').evaluate(e => e === document.activeElement))
     await page.setViewportSize({ width: 1440, height: 520 })
     await go('/')
-    await el('.VPFeatures .item.slide-in').first().waitFor()
-    assert.match(await el('.opening-book .left').evaluate(e => getComputedStyle(e).animationName), /open-left/)
-    assert.equal(await el('.VPHero .heading').evaluate(e => getComputedStyle(e).animationName), 'intro-rise')
+    const timings = await intro.evaluate(layer => {
+      const style = getComputedStyle(layer)
+      const parts = [layer, ...layer.querySelectorAll('.intro-name, .intro-description, .shimmer')]
+      return {
+        background: style.backgroundColor, pointer: style.pointerEvents,
+        times: parts.map(part => {
+          const css = getComputedStyle(part)
+          return [css.animationDuration, css.animationDelay]
+        }),
+        animated: layer.getAnimations({ subtree: true }).every(a => a.effect.getKeyframes().every(frame =>
+          Object.keys(frame).every(name => ['offset', 'computedOffset', 'easing', 'composite', 'transform', 'opacity'].includes(name))))
+      }
+    })
+    assert.deepEqual(timings, {
+      background: 'rgb(11, 11, 12)', pointer: 'none', animated: true,
+      times: [['0.5s', '1.1s'], ['1.6s', '0s'], ['0.6s', '0s'], ['0.45s', '0.35s']]
+    })
+    assert.equal(await el('.VPHome .slide-in').count(), 0)
+    await intro.waitFor({ state: 'detached', timeout: 2000 })
     assert.equal(await el('.posts .slide-in').count(), 0)
     const tech = el('.VPFeature').first()
     await tech.hover()
@@ -150,8 +178,14 @@ async function check(base, empty) {
     await key('Tab')
     await first.focus()
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.posts a'), '::before').opacity === '1')
+    await tech.click()
+    await page.waitForURL(url('/tech/'))
+    assert.equal(await intro.count(), 0)
+    await page.goBack()
+    await page.waitForURL(url('/'))
+    await el('.VPHero').waitFor()
+    assert.equal(await intro.count(), 0)
     await go('/tech/')
-    assert.equal(await el('.opening-book').count(), 0)
     await el('.VPSidebarItem.level-0 > .item').last().click()
     assert.equal(await el('.VPSidebarItem.level-0:not(.collapsed) > .items')
       .evaluate(e => getComputedStyle(e).animationName), 'section-in')
@@ -256,6 +290,7 @@ async function check(base, empty) {
     const noJS = await browser.newPage({ javaScriptEnabled: false })
     await noJS.goto(url('/'))
     assert.equal(await noJS.locator('html.dark').count(), 1)
+    assert.equal(await noJS.locator('.home-intro').isVisible(), false)
     await noJS.locator('.posts a').nth(1).click()
     assert.ok((await noJS.locator('main').innerText()).includes(phrase))
     assert.equal(await noJS.locator('main h1').count(), 1)

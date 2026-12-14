@@ -1,7 +1,7 @@
 export const resourceDirs = ['images', 'assets', 'public', 'node_modules', 'dist']
 
 export const site = {
-  name: '个人笔记',
+  name: 'shiki667',
   lang: 'zh-CN',
   description: '记录技术实践，也写下生活中的所见所想。',
   sections: [
