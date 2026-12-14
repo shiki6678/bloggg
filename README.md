@@ -38,7 +38,11 @@ npm run docs:preview
 
 ## 静态托管
 
-Cloudflare Pages 的生产分支默认使用 `main`，项目根为包含本文件的目录。使用 Node 22，按锁文件安装一次。构建命令为 `npm run typecheck && npm run docs:build`，输出目录为 `dist`，根路径使用 `SITE_BASE=/`。只发布产物目录，保留 `404.html`。域名、作者和公开链接尚未配置。
+正式站点为 [个人笔记](https://bloggg-9br.pages.dev/)。Cloudflare Pages 项目 `bloggg` 已关联 [shiki6678/bloggg](https://github.com/shiki6678/bloggg)。推送到 `main` 后，Pages 自动构建并发布生产版本。
+
+在仓库根目录使用 `NODE_VERSION=22` 和 `SITE_BASE=/`。平台按锁文件安装依赖后执行 `npm run typecheck && npm run docs:build`，只发布 `dist` 目录，保留 `404.html`。
+
+发布后在 Pages 的 Deployments 页面核对生产版本与 Git 提交号，再检查首页、文章直达和 404。若构建失败，查看失败步骤的日志，修复后重新推送。需要回滚时可在部署历史中选择上一个已验证的生产版本。
 
 在新 PowerShell 会话中模拟 GitHub Pages 项目路径时使用以下命令。
 
