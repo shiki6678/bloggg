@@ -1,0 +1,51 @@
+# 个人笔记
+
+静态中文博客，使用 VitePress 1.6.4、Vue 3、TypeScript 和原生 CSS。站名、简介、栏目、分组显示名和公开链接集中在 [site.ts](.vitepress/config/site.ts)。初始站点没有公开文章。
+
+## 在本地运行
+
+在包含本文件的目录使用 Node.js 22.x 和 npm。验证环境为 Node.js 22.24.0、npm 10.9.11。
+
+```powershell
+npm ci
+npm run docs:dev
+```
+
+开发地址为 <http://127.0.0.1:8081/>。新增或移动文件、修改排序后，如果侧栏没有更新，重启开发服务。
+
+## 发布一篇笔记
+
+1. 在 `docs/tech/` 或 `docs/life/` 中增加 Markdown 文件，可以按主题再分目录。文件名及子目录使用小写英文、数字、短横线。保留 `index.md` 作为入口。草稿及未公开的图片放在项目根的 `drafts/`。
+2. 在 YAML Frontmatter 填写 `title`、单引号包裹的 `date`（YYYY-MM-DD）和纯文本 `description`。可选 `tags` 为字符串数组。正文仅写一次与标题一致的 H1。使用 H2 和 H3 组织目录，代码围栏写明语言。本地图片放在文章旁的 `images/`，填写替代文本和已知尺寸。仅加入已审核的公开内容。
+3. 构建时自动更新侧栏、上下篇、最新五篇、栏目列表、归档和本地搜索。搜索对连续汉字提取相邻双字，保留英文标识符，按词组合匹配。单字和任意子串的命中不作保证。
+4. 需要调整阅读顺序时使用非负整数 `order` 或根目录的 `order.json`。例如 `{"tech":["intro.md","vue"]}` 将技术栏下的 intro.md 和 vue 目录排在最前。其余目录按路径排序，文章依次按权重升序、日期降序和路径升序排列。两种设置仅影响侧栏与上下篇。下架时将原文件移出 `docs/` 并更新其他文章的引用。
+5. 预览确认后，将文章和相关资源一起提交到自己的 Git 仓库。首次纳入版本管理时保留 `package-lock.json`。
+
+## 检查与预览
+
+```powershell
+npm run typecheck
+npm test
+npm run test:browser
+npm run docs:build
+npm run docs:preview
+```
+
+- [正式构建预览](http://127.0.0.1:8080/)使用 `dist/`。用 Ctrl+C 结束服务。
+- `npm test` 执行字段、排序、静态页面、异常构建和撤稿回归。测试使用 Node 22 的 TypeScript 类型剥离功能。
+- `npm run test:browser` 使用 playwright-core 和本机 Edge。也可在有 Chrome 的环境设置 `$env:BROWSER_CHANNEL = 'chrome'`。测试会在本机临时端口预览，检查两种部署前缀、四档视口、浅深主题、鼠标和键盘访问、检索、无脚本阅读等。两个测试脚本在独立临时目录运行，完成后清理。
+- 六篇样文按日期倒序和路径升序的预期顺序为 `life/river`、`tech/web/vue/alpha`、`tech/web/vue/beta`、`life/window`、`tech/gamma`、`tech/old`。技术栏默认阅读顺序为 beta、alpha、gamma、old，覆盖后为 gamma、alpha、beta、old。
+
+## 静态托管
+
+Cloudflare Pages 的生产分支默认使用 `main`，项目根为包含本文件的目录。使用 Node 22，按锁文件安装一次。构建命令为 `npm run typecheck && npm run docs:build`，输出目录为 `dist`，根路径使用 `SITE_BASE=/`。只发布产物目录，保留 `404.html`。域名、作者和公开链接尚未配置。
+
+在新 PowerShell 会话中模拟 GitHub Pages 项目路径时使用以下命令。
+
+```powershell
+$env:SITE_BASE = '/my-blog/'
+npm run docs:build
+npm run docs:preview
+```
+
+访问 <http://127.0.0.1:8080/my-blog/>。回到根路径时在未设置该变量的会话重新构建并启动预览。

@@ -1,0 +1,220 @@
+import { chromium } from 'playwright-core'
+import { serve } from 'vitepress'
+import { once } from 'node:events'
+import assert from 'node:assert/strict'
+import { sandbox, paths, phrase, english, title } from './fixture.mjs'
+
+const shots = process.env.BLOG_SCREENSHOTS
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
+const fx = sandbox()
+const problems = []
+try {
+  console.log('Chromium', browser.version())
+  await check('/', true)
+  fx.seed()
+  for (const base of ['/', '/my-blog/']) await check(base, false)
+  assert.deepEqual(problems, [])
+} finally {
+  await browser.close()
+  fx.dispose()
+}
+
+async function check(base, empty) {
+  process.env.SITE_BASE = base
+  fx.build(base)
+  const { server } = await serve({ root: fx.dir, port: 0, base })
+  if (!server.listening) await once(server, 'listening')
+  const origin = 'http://127.0.0.1:' + server.address().port
+  const url = path => origin + base + path.slice(1)
+  const context = await browser.newContext({ reducedMotion: 'reduce', colorScheme: 'light' })
+  context.setDefaultTimeout(5500)
+  await context.route('**/*', route => {
+    const target = route.request().url()
+    if (new URL(target).origin === origin) return route.continue()
+    problems.push('外部请求 ' + target)
+    return route.abort()
+  })
+  const page = await context.newPage()
+  page.on('pageerror', error => problems.push(error.message))
+  page.on('console', msg => {
+    if (/hydration|mismatch/i.test(msg.text()) || (msg.type() === 'error' && !msg.text().includes('404'))) {
+      problems.push(msg.text())
+    }
+  })
+  page.on('response', r => {
+    if (r.status() >= 400 && r.url() !== url('/missing/')) problems.push(r.status() + ' ' + r.url())
+  })
+  const el = selector => page.locator(selector)
+  const key = name => page.keyboard.press(name)
+  const go = async path => {
+    const res = await page.goto(url(path))
+    assert.equal(res.status(), path === '/missing/' ? 404 : 200)
+    await el('#VPContent').waitFor()
+    await page.waitForFunction(() => document.querySelector('.VPSwitchAppearance[title]') !== null)
+  }
+  async function shot(name) {
+    if (shots) await page.screenshot({ path: shots + '/' + name + '.png', fullPage: true })
+  }
+  async function fits() {
+    const info = await page.evaluate(() => ({
+      client: document.documentElement.clientWidth, width: document.documentElement.scrollWidth,
+      bad: [...document.images].filter(img => img.complete && !img.naturalWidth).map(img => img.src)
+    }))
+    assert.ok(info.width <= info.client, page.url() + JSON.stringify(info))
+    assert.deepEqual(info.bad, [])
+    assert.equal(await el('.site-footer').count(), 1)
+  }
+  async function activate(selector, keyboard) {
+    if (!keyboard) return el(selector).first().click()
+    for (let i = 0; i < 45; i++) {
+      await key('Tab')
+      if (await el(selector).first().evaluate(a => a === document.activeElement)) {
+        assert.equal(await el(selector).first().evaluate(a => getComputedStyle(a).outlineWidth), '2px')
+        return key('Enter')
+      }
+    }
+    throw new Error('无法通过 Tab 访问 ' + selector)
+  }
+  async function search(query, path) {
+    await el('#localsearch-input').fill(query)
+    if (!path) {
+      await page.getByText('未找到相关结果', { exact: false }).waitFor()
+      return
+    }
+    const result = el('.result').first()
+    await page.waitForFunction(prefix => document.querySelector('.result')?.href.startsWith(prefix), url(path) + '#')
+    return result
+  }
+  try {
+    console.log('检查', base, empty ? '空站' : '六篇文章')
+    if (empty || base === '/') {
+      for (const width of [1440, 375, 768, 1024]) {
+        await page.setViewportSize({ width, height: 900 })
+        for (const colorScheme of ['light', 'dark']) {
+          await page.emulateMedia({ colorScheme })
+          for (const path of ['/', '/tech/', '/archive/', ...(empty ? ['/life/'] : [paths[1]])]) {
+            await go(path)
+            assert.equal(await el('html').evaluate(e => e.classList.contains('dark')), colorScheme === 'dark')
+            if (path === paths[1]) {
+              await el('.vp-doc img').scrollIntoViewIfNeeded()
+              await page.waitForFunction(() => document.querySelector('.vp-doc img')?.naturalWidth > 0)
+              assert.equal(await el('.vp-doc h1').count(), 1)
+              assert.equal(await el('.article-meta').count(), 1)
+              assert.equal(await el('.vp-doc pre, .vp-doc table').evaluateAll(nodes =>
+                nodes.length === 2 && nodes.every(e => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX === 'auto')), true)
+            }
+            await fits()
+            if (width === 1440 || width === 375) {
+              await page.evaluate(() => window.scrollTo(0, 0))
+              await shot([empty ? 'empty' : 'full', width, colorScheme, path === paths[1] ? 'article' : path.split('/')[1] || 'home'].join('-'))
+            }
+          }
+          console.log(width, colorScheme, '通过')
+        }
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await go('/missing/')
+    await el('.missing h1').waitFor()
+    assert.equal(await el('.missing a').first().getAttribute('href'), base)
+    await go('/')
+    await el('.VPNavBarAppearance button').click()
+    await page.reload()
+    await el('html.dark').waitFor()
+    await el('.VPNavBarAppearance button').click()
+    await el('html:not(.dark)').waitFor()
+    if (empty) {
+      await el('#local-search button').click()
+      await search('空站无文章')
+      await key('Escape')
+      await el('.VPLocalSearchBox').waitFor({ state: 'hidden' })
+      return
+    }
+    for (const keyboard of [false, true]) {
+      await go('/')
+      await activate('.VPHero .brand', keyboard)
+      await page.waitForURL(url('/tech/'))
+      await activate('.posts a', keyboard)
+      await page.waitForURL(url(paths[1]))
+      await el('.VPSidebarItem.is-active a').waitFor()
+      await el('.VPDocAsideOutline .outline-link').first().waitFor()
+      assert.equal(await el('.VPDocAsideOutline .outline-link').count(), 2)
+      await activate('.pager-link.next', keyboard)
+      await page.waitForURL(url(paths[4]))
+      await page.goBack()
+      await page.waitForURL(url(paths[1]))
+      await page.reload()
+      assert.ok((await el('.vp-doc h1').innerText()).includes(title))
+      await go('/')
+      await activate('.VPHero .alt', keyboard)
+      await page.waitForURL(url('/archive/'))
+      await activate('.posts a', keyboard)
+      await page.waitForURL(url(paths[0]))
+      if (keyboard) await key('Control+k')
+      else await el('#local-search button').click()
+      await search('河岸写生笔记', paths[0])
+      await search(english, paths[1])
+      await search('xyzNoSuchResult')
+      await key('Escape')
+      await el('.VPLocalSearchBox').waitFor({ state: 'hidden' })
+      await page.waitForFunction(() => document.activeElement !== document.body)
+      assert.ok(await page.evaluate(() => !!document.activeElement.closest('#local-search')))
+      await key('/')
+      const result = await search(phrase, paths[1])
+      if (keyboard) await key('Enter')
+      else await result.click()
+      await page.waitForURL(u => u.href.startsWith(url(paths[1]) + '#'))
+      await page.waitForFunction(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.tagName === 'H2')
+      await page.reload()
+      await page.waitForFunction(() => {
+        const y = document.querySelector('.vp-doc h2').getBoundingClientRect().top
+        return y >= 63 && y < innerHeight
+      })
+      await page.goBack()
+      await page.waitForURL(url(paths[0]))
+      console.log(keyboard ? '键盘路径通过' : '鼠标路径通过')
+    }
+    await page.setViewportSize({ width: 375, height: 812 })
+    await go('/')
+    await el('.VPNavBarHamburger').click()
+    await el('.VPNavScreenMenuLink').filter({ hasText: '技术' }).click()
+    await page.waitForURL(url('/tech/'))
+    await el('.VPNavScreen').waitFor({ state: 'hidden' })
+    await el('.posts a').first().click()
+    await page.waitForURL(url(paths[1]))
+    await el('.VPLocalNavOutlineDropdown button').click()
+    await el('.VPLocalNavOutlineDropdown .outline-link').last().click()
+    await el('.VPLocalNavOutlineDropdown .items').waitFor({ state: 'hidden' })
+    await el('.VPLocalNav .menu').click()
+    await el('.VPSidebar.open a').filter({ hasText: '模板更新顺序' }).click()
+    await page.waitForURL(url(paths[2]))
+    await el('.VPSidebar.open').waitFor({ state: 'hidden' })
+    await el('#local-search button').click()
+    await search(phrase, paths[1])
+    await fits()
+    await shot('mobile-search')
+    await key('Escape')
+    await page.setViewportSize({ width: 720, height: 450 })
+    await go(paths[1])
+    await el('.vp-doc img').scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => document.querySelector('.vp-doc img')?.naturalWidth > 0)
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.VPSidebar')).transitionDuration), '0s')
+    await page.evaluate(() => { document.documentElement.style.zoom = '200%' })
+    await fits()
+    const noJS = await browser.newPage({ javaScriptEnabled: false })
+    await noJS.goto(url('/'))
+    await noJS.locator('.posts a').nth(1).click()
+    assert.ok((await noJS.locator('main').innerText()).includes(phrase))
+    assert.equal(await noJS.locator('main h1').count(), 1)
+    await noJS.close()
+    console.log('移动菜单、缩放和禁用 JS 通过')
+  } catch (error) {
+    console.error(page.url(), problems, (await el('body').innerText()).slice(0, 450))
+    await shot('failed')
+    throw error
+  } finally {
+    await context.close()
+    server.close()
+  }
+}
