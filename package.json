@@ -1,0 +1,26 @@
+{
+  "name": "my-blog",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "docs:dev": "vitepress dev --host 127.0.0.1 --port 8081",
+    "docs:build": "vitepress build",
+    "docs:preview": "vitepress preview --host 127.0.0.1 --port 8080",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "gray-matter": "^4.0.3",
+    "playwright-core": "^1.52.0",
+    "typescript": "~5.8.3",
+    "vitepress": "1.6.4",
+    "vue-tsc": "^3.0.0"
+  }
+}
