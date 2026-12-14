@@ -78,7 +78,7 @@ onUnmounted(() => events?.abort())
 }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .home-intro { display: grid; }
-  .shimmer { animation: shimmer 1600ms ease-in-out both; }
+  .shimmer { animation: shimmer calc(var(--turn-delay) + var(--turn-duration)) ease-in-out both; }
   .intro-name { animation: name-in 600ms cubic-bezier(.16, 1, .3, 1) backwards; }
   .intro-description { animation: description-in 450ms ease-out 350ms backwards; }
 }

@@ -74,8 +74,10 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   #app:has(> .Layout > .home-intro) { overflow: clip; }
   .Layout:has(> .home-intro) {
+    --turn-delay: 1100ms;
+    --turn-duration: 800ms;
     position: relative;
-    animation: home-page-up 500ms cubic-bezier(.45, 0, .18, 1) 1100ms backwards;
+    animation: home-page-up var(--turn-duration) cubic-bezier(.4, 0, .48, 1) var(--turn-delay) backwards;
   }
 }
 @keyframes home-page-up {

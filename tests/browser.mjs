@@ -71,8 +71,9 @@ async function check(base, empty) {
       const nav = document.querySelector('.VPNav')
       const time = slide.currentTime
       slide.pause()
-      const samples = [1100, 1200, 1350, 1500, 1599].map(ms => {
-        slide.currentTime = ms
+      const { delay, duration } = slide.effect.getTiming()
+      const samples = [0, .125, .25, .375, .5, .625, .75, .875, 1].map(progress => {
+        slide.currentTime = delay + duration * progress
         return {
           bottom: layer.getBoundingClientRect().bottom,
           top: nav.getBoundingClientRect().top,
@@ -86,6 +87,9 @@ async function check(base, empty) {
     })
     assert.ok(Math.abs(frames[0].top - frames[0].height) < 1)
     assert.ok(Math.abs(frames.at(-1).top) < 1)
+    // Ease in and out without rushing through the middle of the viewport.
+    const steps = frames.slice(1).map((frame, i) => (frames[i].top - frame.top) / frame.height)
+    assert.ok(steps[0] < .05 && steps.at(-1) < .05 && Math.max(...steps) < .25)
     for (const [i, frame] of frames.entries()) {
       assert.ok(Math.abs(frame.bottom - frame.top) < 1, JSON.stringify(frame))
       if (i) assert.ok(frame.top < frames[i - 1].top)
@@ -191,7 +195,7 @@ async function check(base, empty) {
     })
     assert.deepEqual(timings, {
       background: 'rgb(11, 11, 12)', pointer: 'none', animated: true,
-      times: [['0.5s', '1.1s'], ['1.6s', '0s'], ['0.6s', '0s'], ['0.45s', '0.35s']]
+      times: [['0.8s', '1.1s'], ['1.9s', '0s'], ['0.6s', '0s'], ['0.45s', '0.35s']]
     })
     assert.equal(await el('.VPHome .slide-in').count(), 0)
     await checkPageTurn()
