@@ -65,6 +65,35 @@ async function check(base, empty) {
     assert.deepEqual(info.bad, [])
     assert.equal(await el('.site-footer').count(), 1)
   }
+  async function checkPageTurn() {
+    const frames = await el('.home-intro').evaluate(layer => {
+      const slide = layer.parentElement.getAnimations().find(a => a.animationName === 'home-page-up')
+      const nav = document.querySelector('.VPNav')
+      const time = slide.currentTime
+      slide.pause()
+      const samples = [1100, 1200, 1350, 1500, 1599].map(ms => {
+        slide.currentTime = ms
+        return {
+          bottom: layer.getBoundingClientRect().bottom,
+          top: nav.getBoundingClientRect().top,
+          opacity: getComputedStyle(layer).opacity,
+          height: innerHeight, scroll: scrollY, documentHeight: document.documentElement.scrollHeight
+        }
+      })
+      slide.currentTime = time
+      slide.play()
+      return samples
+    })
+    assert.ok(Math.abs(frames[0].top - frames[0].height) < 1)
+    assert.ok(Math.abs(frames.at(-1).top) < 1)
+    for (const [i, frame] of frames.entries()) {
+      assert.ok(Math.abs(frame.bottom - frame.top) < 1, JSON.stringify(frame))
+      if (i) assert.ok(frame.top < frames[i - 1].top)
+      assert.equal(frame.opacity, '1')
+      assert.equal(frame.scroll, 0)
+      assert.equal(frame.documentHeight, frames[0].documentHeight)
+    }
+  }
   async function activate(selector, keyboard) {
     if (!keyboard) return el(selector).first().click()
     for (let i = 0; i < 45; i++) {
@@ -141,6 +170,7 @@ async function check(base, empty) {
     assert.equal(await intro.locator('.intro-description').innerText(), await el('.VPHero .tagline').innerText())
     assert.equal(await intro.evaluate(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight), true)
     await fits()
+    await checkPageTurn()
     await key('Tab')
     await intro.waitFor({ state: 'detached', timeout: 800 })
     assert.ok(await el('.VPSkipLink').evaluate(e => e === document.activeElement))
@@ -148,14 +178,14 @@ async function check(base, empty) {
     await go('/')
     const timings = await intro.evaluate(layer => {
       const style = getComputedStyle(layer)
-      const parts = [layer, ...layer.querySelectorAll('.intro-name, .intro-description, .shimmer')]
+      const parts = [layer.parentElement, ...layer.querySelectorAll('.intro-name, .intro-description, .shimmer')]
       return {
         background: style.backgroundColor, pointer: style.pointerEvents,
         times: parts.map(part => {
           const css = getComputedStyle(part)
           return [css.animationDuration, css.animationDelay]
         }),
-        animated: layer.getAnimations({ subtree: true }).every(a => a.effect.getKeyframes().every(frame =>
+        animated: parts.flatMap(part => part.getAnimations()).every(a => a.effect.getKeyframes().every(frame =>
           Object.keys(frame).every(name => ['offset', 'computedOffset', 'easing', 'composite', 'transform', 'opacity'].includes(name))))
       }
     })
@@ -164,7 +194,10 @@ async function check(base, empty) {
       times: [['0.5s', '1.1s'], ['1.6s', '0s'], ['0.6s', '0s'], ['0.45s', '0.35s']]
     })
     assert.equal(await el('.VPHome .slide-in').count(), 0)
+    await checkPageTurn()
     await intro.waitFor({ state: 'detached', timeout: 2000 })
+    assert.equal(await el('.Layout').evaluate(e => getComputedStyle(e).transform), 'none')
+    assert.equal(await el('.VPNav').evaluate(e => e.getBoundingClientRect().top), 0)
     assert.equal(await el('.posts .slide-in').count(), 0)
     const tech = el('.VPFeature').first()
     await tech.hover()
@@ -189,7 +222,7 @@ async function check(base, empty) {
     await el('.VPSidebarItem.level-0 > .item').last().click()
     assert.equal(await el('.VPSidebarItem.level-0:not(.collapsed) > .items')
       .evaluate(e => getComputedStyle(e).animationName), 'section-in')
-    console.log('开屏、分区滑入、悬停和键盘高亮、侧栏展开通过')
+    console.log('开屏翻页衔接、分区滑入、悬停和键盘高亮、侧栏展开通过')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 1440, height: 900 })
     await go('/tech/')

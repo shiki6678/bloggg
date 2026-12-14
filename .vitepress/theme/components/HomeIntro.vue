@@ -12,9 +12,14 @@ function finish() {
 
 onMounted(() => {
   // CSS starts on first paint and may have finished before hydration.
-  if (!layer.value?.getAnimations().length) return finish()
+  const turn = layer.value?.parentElement?.getAnimations().find(
+    animation => animation instanceof CSSAnimation && animation.animationName === 'home-page-up'
+  )
+  if (!turn || window.scrollY || location.hash) return finish()
   events = new AbortController()
-  for (const event of ['keydown', 'pointerdown', 'wheel']) {
+  turn.addEventListener('finish', finish, { signal: events.signal })
+  turn.addEventListener('cancel', finish, { signal: events.signal })
+  for (const event of ['keydown', 'pointerdown', 'wheel', 'scroll']) {
     window.addEventListener(event, finish, { passive: true, capture: true, signal: events.signal })
   }
 })
@@ -22,8 +27,7 @@ onUnmounted(() => events?.abort())
 </script>
 
 <template>
-  <div ref="layer" class="home-intro" aria-hidden="true"
-    @animationend.self="finish" @animationcancel.self="finish">
+  <div ref="layer" class="home-intro" aria-hidden="true">
     <div class="shimmer"></div>
     <div class="intro-copy">
       <div class="intro-name">{{ site.name }}</div>
@@ -35,16 +39,16 @@ onUnmounted(() => events?.abort())
 <style scoped>
 .home-intro {
   display: none;
-  position: fixed;
-  inset: 0;
-  z-index: calc(var(--vp-z-index-nav) + 1);
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: 100dvh;
   place-items: center;
   padding: 1rem;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
   background: var(--intro-bg);
-  opacity: 0;
 }
 .shimmer {
   position: absolute;
@@ -73,11 +77,7 @@ onUnmounted(() => events?.abort())
   color: var(--muted);
 }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .home-intro {
-    display: grid;
-    /* 350ms delay + 450ms fade-in + 300ms hold, then 500ms out. */
-    animation: intro-out 500ms ease-in-out 1100ms backwards;
-  }
+  .home-intro { display: grid; }
   .shimmer { animation: shimmer 1600ms ease-in-out both; }
   .intro-name { animation: name-in 600ms cubic-bezier(.16, 1, .3, 1) backwards; }
   .intro-description { animation: description-in 450ms ease-out 350ms backwards; }
@@ -92,5 +92,4 @@ onUnmounted(() => events?.abort())
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes description-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes intro-out { from { opacity: 1; } to { opacity: 0; } }
 </style>
