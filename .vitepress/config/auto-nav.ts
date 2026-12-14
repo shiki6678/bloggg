@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import matter from 'gray-matter'
 import type { DefaultTheme } from 'vitepress'
 import { compare, timeline, validatePost } from '../shared/posts.ts'
-import { resourceDirs, site } from './site.ts'
+import { resourceDirs, sectionName, site } from './site.ts'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 type Item = { name: string, nav: DefaultTheme.SidebarItem, date: string, url: string, order?: number }
@@ -53,6 +53,29 @@ function sortItems(key: string, items: Item[], names: string[]) {
   ).map(item => item.nav)
 }
 
+function sectionGroups(section: string, children: DefaultTheme.SidebarItem[]) {
+  const groups: DefaultTheme.SidebarItem[] = []
+  const label = site.groups[section] ?? sectionName(section)
+  let posts: DefaultTheme.SidebarItem[] | undefined
+  let part = 0
+  // order.json 可以把目录插在两篇文章之间。只合并相邻文章，保留上下篇的顺序。
+  for (const child of children) {
+    if (child.items) {
+      groups.push(child)
+      posts = undefined
+      continue
+    }
+    if (!posts) {
+      posts = []
+      part++
+      const text = part === 1 ? label : `${label}（${part}）`
+      groups.push({ text, collapsed: true, items: posts })
+    }
+    posts.push(child)
+  }
+  return groups
+}
+
 export function scan(base = root) {
   const docs = join(base, 'docs')
   const order = readOrder(base)
@@ -92,7 +115,7 @@ export function scan(base = root) {
       if (isDir) {
         const children = walk(path)
         if (!children.length) continue
-        if (!dir) sidebar['/' + name + '/'] = children
+        if (!dir) sidebar['/' + name + '/'] = sectionGroups(name, children)
         else items.push({ name, date: '', url: path, nav: {
           text: site.groups[path] ?? name, collapsed: true, items: children
         } })

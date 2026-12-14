@@ -14,7 +14,12 @@ export const site = {
       icon: { src: '/coffee.svg', alt: '', wrap: true, width: 28, height: 28 }
     }
   ],
-  groups: {} as Record<string, string>,
+  groups: {
+    tech: '技术笔记',
+    life: '生活随笔',
+    'tech/web': 'Web 开发',
+    'tech/web/vue': 'Vue'
+  } as Record<string, string>,
   pages: ['index.md', 'archive/index.md'],
   links: [] as { text: string, link: string }[]
 }

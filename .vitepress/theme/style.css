@@ -136,7 +136,12 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .vp-doc img { max-width: 100%; height: auto; }
 .vp-doc :is(pre, table) { overflow-x: auto; overflow-wrap: normal; }
 .VPDocAsideOutline .outline-link { white-space: normal; line-height: 1.6; padding-block: 4px; }
-.VPSidebarItem.is-active > .item .text { font-weight: 700; }
+.VPSidebar .VPSidebarItem.level-0.collapsed { padding-bottom: 6px; }
+.VPSidebar .group + .group { padding-top: 6px; }
+.VPSidebar .VPSidebarItem.collapsible > .item { min-height: 44px; align-items: center; }
+.VPSidebar .VPSidebarItem.level-0 > .item > .text { font-size: 16px; font-weight: 700; }
+.VPSidebar .VPSidebarItem .link .text { font-size: 15px; padding-block: 6px; }
+.VPSidebar .VPSidebarItem.is-active > .item .text { font-weight: 700; }
 .VPLocalSearchBox .titles { line-height: 1.6; overflow-wrap: anywhere; }
 .VPLocalSearchBox .search-input { min-width: 0; }
 .VPLocalSearchBox .search-bar { border-radius: 8px; }

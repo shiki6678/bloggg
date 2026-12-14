@@ -35,6 +35,13 @@ test('空站、六篇文章、侧栏排序与撤稿后的静态产物', t => {
   assert.match(html('404'), /页面不存在/)
   assert.deepEqual(scan(fx.dir).sidebar, {})
   fx.seed()
+  const sidebar = scan(fx.dir).sidebar
+  const tech = sidebar['/tech/']
+  assert.deepEqual(tech.map(group => group.text), ['Web 开发', '技术笔记'])
+  assert.ok(tech.every(group => group.collapsed && !group.link))
+  assert.equal(tech[0].items[0].text, 'Vue')
+  assert.deepEqual(tech[1].items.map(post => post.link), paths.slice(4))
+  assert.deepEqual(sidebar['/life/'].map(group => group.text), ['生活随笔'])
   const verify = () => {
     assert.deepEqual(list(html('index')), paths.slice(0, 5))
     assert.deepEqual(list(html('archive/index')), paths)
@@ -52,6 +59,8 @@ test('空站、六篇文章、侧栏排序与撤稿后的静态产物', t => {
   assert.match(article, /class="[^"]*pager-link prev"[^>]*beta.html/)
   assert.match(article, /class="[^"]*pager-link next"[^>]*gamma.html/)
   fx.write('order.json', JSON.stringify({ tech: ['gamma.md', 'web'], 'tech/web/vue': ['alpha.md'] }))
+  const ordered = scan(fx.dir).sidebar['/tech/']
+  assert.deepEqual(ordered.map(group => group.text), ['技术笔记', 'Web 开发', '技术笔记（2）'])
   fx.build()
   verify()
   assert.match(html(nested), /class="[^"]*pager-link prev"[^>]*gamma.html/)
