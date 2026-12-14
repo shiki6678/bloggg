@@ -50,7 +50,8 @@ async function check(base, empty) {
     const res = await page.goto(url(path))
     assert.equal(res.status(), path === '/missing/' ? 404 : 200)
     await el('#VPContent').waitFor()
-    await page.waitForFunction(() => document.querySelector('.VPSwitchAppearance[title]') !== null)
+    await page.waitForFunction(() => !!document.querySelector('#app')?.__vue_app__)
+    assert.equal(await el('body').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(24, 24, 27)')
   }
   async function shot(name) {
     if (shots) await page.screenshot({ path: shots + '/' + name + '.png', fullPage: true })
@@ -94,7 +95,8 @@ async function check(base, empty) {
           await page.emulateMedia({ colorScheme })
           for (const path of ['/', '/tech/', '/archive/', ...(empty ? ['/life/'] : [paths[1]])]) {
             await go(path)
-            assert.equal(await el('html').evaluate(e => e.classList.contains('dark')), colorScheme === 'dark')
+            assert.equal(await el('html').evaluate(e => e.classList.contains('dark')), true)
+            assert.equal(await el('.VPSwitchAppearance').count(), 0)
             if (path === paths[1]) {
               await el('.vp-doc img').scrollIntoViewIfNeeded()
               await page.waitForFunction(() => document.querySelector('.vp-doc img')?.naturalWidth > 0)
@@ -109,7 +111,7 @@ async function check(base, empty) {
               await shot([empty ? 'empty' : 'full', width, colorScheme, path === paths[1] ? 'article' : path.split('/')[1] || 'home'].join('-'))
             }
           }
-          console.log(width, colorScheme, '通过')
+          console.log(width, '系统偏好', colorScheme, '浅黑底色通过')
         }
       }
     }
@@ -119,11 +121,6 @@ async function check(base, empty) {
     await el('.missing h1').waitFor()
     assert.equal(await el('.missing a').first().getAttribute('href'), base)
     await go('/')
-    await el('.VPNavBarAppearance button').click()
-    await page.reload()
-    await el('html.dark').waitFor()
-    await el('.VPNavBarAppearance button').click()
-    await el('html:not(.dark)').waitFor()
     if (empty) {
       await el('#local-search button').click()
       await search('空站无文章')
@@ -228,6 +225,7 @@ async function check(base, empty) {
     await fits()
     const noJS = await browser.newPage({ javaScriptEnabled: false })
     await noJS.goto(url('/'))
+    assert.equal(await noJS.locator('html.dark').count(), 1)
     await noJS.locator('.posts a').nth(1).click()
     assert.ok((await noJS.locator('main').innerText()).includes(phrase))
     assert.equal(await noJS.locator('main h1').count(), 1)

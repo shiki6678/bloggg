@@ -15,6 +15,7 @@ export default defineConfig({
   title: site.name,
   description: site.description,
   lang: site.lang,
+  appearance: 'force-dark',
   vite: { define: { __BUILD_YEAR__: new Date().getUTCFullYear() } },
   srcDir: 'docs',
   srcExclude,
@@ -23,6 +24,8 @@ export default defineConfig({
   cleanUrls: false,
   ignoreDeadLinks: false,
   transformHtml(html, id, { pageData, siteData }) {
+    // Keep the same code highlighting and palette when JavaScript is disabled.
+    html = html.replace('<html ', '<html class="dark" ')
     if (!pageData.isNotFound) return html
     const home = siteData.base
     const fallback = `<noscript><main class="missing"><h1>页面不存在</h1>
@@ -61,9 +64,6 @@ export default defineConfig({
     skipToContentLabel: '跳至主要内容',
     returnToTopLabel: '回到顶部',
     sidebarMenuLabel: '栏目目录',
-    darkModeSwitchLabel: '主题',
-    lightModeSwitchTitle: '切换到浅色模式',
-    darkModeSwitchTitle: '切换到深色模式',
     nav: [
       { text: '首页', link: '/' },
       ...sections.map(({ title, link }) => ({ text: title, link, activeMatch: '^' + link })),

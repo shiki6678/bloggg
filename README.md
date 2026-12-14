@@ -39,7 +39,7 @@ npm run docs:preview
 
 - [正式构建预览](http://127.0.0.1:8080/)使用 `dist/`。用 Ctrl+C 结束服务。
 - `npm test` 执行字段、排序、静态页面、异常构建和撤稿回归。测试使用 Node 22 的 TypeScript 类型剥离功能。
-- `npm run test:browser` 使用 playwright-core 和本机 Edge。也可在有 Chrome 的环境设置 `$env:BROWSER_CHANNEL = 'chrome'`。测试会在本机临时端口预览，检查两种部署前缀、四档视口、浅深主题、鼠标和键盘访问、检索、无脚本阅读等。两个测试脚本在独立临时目录运行，完成后清理。
+- `npm run test:browser` 使用 playwright-core 和本机 Edge。也可在有 Chrome 的环境设置 `$env:BROWSER_CHANNEL = 'chrome'`。测试会在本机临时端口预览，检查两种部署前缀、四档视口、浅深系统偏好下的统一浅黑底色、鼠标和键盘访问、检索、无脚本阅读等。两个测试脚本在独立临时目录运行，完成后清理。
 - 六篇样文按日期倒序和路径升序的预期顺序为 `life/river`、`tech/web/vue/alpha`、`tech/web/vue/beta`、`life/window`、`tech/gamma`、`tech/old`。技术栏默认阅读顺序为 beta、alpha、gamma、old，覆盖后为 gamma、alpha、beta、old。
 
 ## 静态托管
