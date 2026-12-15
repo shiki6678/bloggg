@@ -66,7 +66,10 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .VPNavBarTitle .logo { height: 28px; }
 .VPNavBarMenuLink.active { font-weight: 700; box-shadow: inset 0 -2px var(--accent); }
 @media (min-width: 768px) {
-  .VPNavBar .VPNavBarMenu { order: -1; margin-left: auto; }
+  .VPNavBar .content { min-width: 0; }
+  .VPNavBar .VPNavBarMenu { order: -1; margin-left: auto; overflow-x: auto; scrollbar-width: thin; }
+  .VPNavBarMenuLink { flex: none; white-space: nowrap; }
+  .VPNavBarMenuLink:focus-visible { outline-offset: -3px; }
   .VPNavBar .VPNavBarSearch { flex-grow: 0; padding-left: 24px; }
 }
 
@@ -139,7 +142,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .VPFeature:is(:hover, :focus-visible, :active) .title { color: var(--tint); }
 .VPFeature .box {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
   grid-template-rows: auto 1fr;
   align-items: center;
   gap: 4px 16px;

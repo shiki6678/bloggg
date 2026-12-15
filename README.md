@@ -1,6 +1,6 @@
 # shiki667
 
-静态中文博客，使用 VitePress 1.6.4、Vue 3、TypeScript 和原生 CSS。站名、简介、栏目、分组显示名和公开链接集中在 [site.ts](.vitepress/config/site.ts)。
+静态中文博客，使用 VitePress 1.6.4、Vue 3、TypeScript 和原生 CSS。栏目、集合和文章来自 `docs/` 目录。站名、图标、可选的栏目简介和集合别名集中在 [site.ts](.vitepress/config/site.ts)。
 
 ## 在本地运行
 
@@ -15,11 +15,33 @@ npm run docs:dev
 
 ## 发布一篇笔记
 
-1. 在 `docs/tech/` 或 `docs/life/` 中增加 Markdown 文件，可以按主题再分目录。文件名及子目录使用小写英文、数字、短横线。保留 `index.md` 作为入口。草稿及未公开的图片放在项目根的 `drafts/`。
-2. 在 YAML Frontmatter 填写 `title`、单引号包裹的 `date`（YYYY-MM-DD）和纯文本 `description`。可选 `tags` 为字符串数组。正文仅写一次与标题一致的 H1。使用 H2 和 H3 组织目录，代码围栏写明语言。本地图片放在文章旁的 `images/`，填写替代文本和已知尺寸。仅加入已审核的公开内容。
-3. 构建时自动更新侧栏、上下篇、最新五篇、栏目列表、归档和本地搜索。搜索对连续汉字提取相邻双字，保留英文标识符，按词组合匹配。单字和任意子串的命中不作保证。
-4. 需要调整阅读顺序时使用非负整数 `order` 或根目录的 `order.json`。例如 `{"tech":["intro.md","vue"]}` 将技术栏下的 intro.md 和 vue 目录排在最前。其余目录按路径排序，文章依次按权重升序、日期降序和路径升序排列。两种设置仅影响侧栏与上下篇。下架时将原文件移出 `docs/` 并更新其他文章的引用。
-5. 预览确认后，将文章和相关资源一起提交到自己的 Git 仓库。首次纳入版本管理时保留 `package-lock.json`。
+直接在 `docs/<栏目>/<集合>/<文章>.md` 写正文即可。例如新建 `docs/life/日常/12.15.md` 后，读者可以在顶部进入 **life**，展开左侧 **日常**，点击 **12.15** 阅读。
+
+```text
+docs/
+├── tech/
+│   └── 博客搭建/
+│       └── vitepress-cloudflare-pages.md
+└── life/
+    └── 日常/
+        └── 12.15.md
+```
+
+- 一级目录自动生成顶部导航、首页卡片和栏目页。新栏目无需手写入口或修改配置。Git 不跟踪空目录，想提前显示空栏目可以在里面放一个 `.gitkeep`。
+- 二级及更深目录生成可折叠集合，空集合隐藏。只有集合内的普通 `.md` 文件作为文章发布。根目录和一级目录下的散稿不生成页面。保留 `index.md`、`[section]/`、`archive/` 和 `public/` 给站点使用。草稿和非公开资源放在项目根的 `drafts/`。
+- 路径可含中文、大小写字母、数字、短横线、下划线、空格、括号和点。文章地址跟随目录，移动后记得更新链接。首篇博客搭建文章通过路由重写保留了原网址。
+- 菜单默认显示不带扩展名的文件名。可通过 YAML Frontmatter 的 `title` 指定标题。正文没有 H1 时自动补充，有 H1 时只写一次并与指定标题一致。代码围栏写明语言。
+- 正式文章建议填写 `date: '2026-12-15'`、纯文本 `description` 和字符串数组 `tags`。未标日期的笔记列在有日期的文章之后，归档单独分组。构建自动同步最近五篇、归档、上下篇和本地全文搜索。
+
+排序可选。顶栏默认优先已有的 `tech`、`life`，其余按目录名排序。集合内可用非负整数 `order` 调整阅读顺序，权重相同按日期倒序、路径升序排列。也可以在根目录 `order.json` 列出优先项，每项须真实存在。
+
+```json
+{
+  "topLevel": ["life", "tech"],
+  "life": ["日常"],
+  "life/日常": ["12.15.md"]
+}
+```
 
 ## 侧栏分类
 
@@ -29,7 +51,7 @@ npm run docs:dev
 
 文章分区和列表滚动进入视口时滑入，悬停或键盘聚焦时高亮。文章整行都可点击。
 
-直接放在 `docs/tech/` 和 `docs/life/` 的文章分别归入「技术笔记」和「生活随笔」。新建子目录并放入文章即可增加分类。例如 `docs/tech/web/` 下的文章会出现在「Web 开发」中。分类名由 [site.ts](.vitepress/config/site.ts) 的 `groups` 按相对路径映射，未配置时使用目录名。空目录不会显示。若用 `order.json` 将目录排在两篇直属文章之间，后续分组会加上序号，以保持阅读顺序。
+例如 `docs/tech/web/` 下的文章会出现在「Web 开发」中。集合名由 [site.ts](.vitepress/config/site.ts) 的 `groups` 按相对路径映射，未配置时使用目录名。
 
 ## 检查与预览
 
@@ -44,7 +66,7 @@ npm run docs:preview
 - [正式构建预览](http://127.0.0.1:8080/)使用 `dist/`。用 Ctrl+C 结束服务。
 - `npm test` 执行字段、排序、静态页面、异常构建和撤稿回归。测试使用 Node 22 的 TypeScript 类型剥离功能。
 - `npm run test:browser` 使用 playwright-core 和本机 Edge。也可在有 Chrome 的环境设置 `$env:BROWSER_CHANNEL = 'chrome'`。测试会在本机临时端口预览，检查两种部署前缀、四档视口、浅深系统偏好下的统一浅黑底色、鼠标和键盘访问、检索、无脚本阅读等。两个测试脚本在独立临时目录运行，完成后清理。
-- 六篇样文按日期倒序和路径升序的预期顺序为 `life/river`、`tech/web/vue/alpha`、`tech/web/vue/beta`、`life/window`、`tech/gamma`、`tech/old`。技术栏默认阅读顺序为 beta、alpha、gamma、old，覆盖后为 gamma、alpha、beta、old。
+- 测试还会在隔离目录创建新栏目、中文集合及带点的笔记，检查导航、直达、刷新、归档、全文搜索和散稿排除。
 
 ## 静态托管
 

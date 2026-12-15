@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress'
-import { sectionName } from '../../config/site'
 import type { PostSummary } from '../../shared/posts'
 
 defineProps<{ posts: readonly PostSummary[], recent?: boolean, archive?: boolean }>()
@@ -10,12 +9,13 @@ defineProps<{ posts: readonly PostSummary[], recent?: boolean, archive?: boolean
   <ul v-if="posts.length" class="posts vp-raw" :class="{ compact: archive }">
     <li v-for="post in posts" :key="post.url">
       <a :href="withBase(post.url)" :aria-label="post.title">
-        <time :datetime="post.date">{{ archive ? post.date.slice(5) : post.date }}</time>
+        <time v-if="post.date" :datetime="post.date">{{ archive ? post.date.slice(5) : post.date }}</time>
+        <span v-else>未标日期</span>
         <div class="summary">
           <strong>{{ post.title }}</strong>
-          <p v-if="!archive">{{ post.description }}</p>
+          <p v-if="!archive && post.description">{{ post.description }}</p>
         </div>
-        <span v-if="recent || archive">{{ sectionName(post.section) }}</span>
+        <span v-if="recent || archive">{{ post.section }}</span>
       </a>
     </li>
   </ul>
@@ -60,6 +60,7 @@ defineProps<{ posts: readonly PostSummary[], recent?: boolean, archive?: boolean
 .posts li > a:is(:hover, :focus-visible, :active) strong { color: var(--accent); }
 .compact li > a { padding: 16px 0; grid-template-columns: 64px minmax(0, 1fr) auto; }
 .posts time, .posts span, .summary p, .empty { color: var(--muted); font-size: 14px; }
+.posts span:last-child { max-width: 9em; overflow-wrap: anywhere; }
 time { font-variant-numeric: tabular-nums; }
 .summary { overflow-wrap: anywhere; }
 .summary strong { font-size: 17px; line-height: 1.6; font-weight: 600; transition: color .18s; }

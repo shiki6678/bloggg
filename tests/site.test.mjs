@@ -41,7 +41,7 @@ test('空站、六篇文章、侧栏排序与撤稿后的静态产物', t => {
   assert.ok(tech.every(group => group.collapsed && !group.link))
   assert.equal(tech[0].items[0].text, 'Vue')
   assert.deepEqual(tech[1].items.map(post => post.link), paths.slice(4))
-  assert.deepEqual(sidebar['/life/'].map(group => group.text), ['生活随笔'])
+  assert.deepEqual(sidebar['/life/'].map(group => group.text), ['essays'])
   const verify = () => {
     assert.deepEqual(list(html('index')), paths.slice(0, 5))
     assert.deepEqual(list(html('archive/index')), paths)
@@ -58,19 +58,40 @@ test('空站、六篇文章、侧栏排序与撤稿后的静态产物', t => {
   assert.match(article, /<\/h1>\s*<div class="article-meta".*?2026-06-12.*?计时.*?静态验收/s)
   assert.match(article, /class="[^"]*pager-link prev"[^>]*beta.html/)
   assert.match(article, /class="[^"]*pager-link next"[^>]*gamma.html/)
-  fx.write('order.json', JSON.stringify({ tech: ['gamma.md', 'web'], 'tech/web/vue': ['alpha.md'] }))
+  fx.write('order.json', JSON.stringify({ tech: ['技术笔记', 'web'], 'tech/web/vue': ['alpha.md'] }))
   const ordered = scan(fx.dir).sidebar['/tech/']
-  assert.deepEqual(ordered.map(group => group.text), ['技术笔记', 'Web 开发', '技术笔记（2）'])
+  assert.deepEqual(ordered.map(group => group.text), ['技术笔记', 'Web 开发'])
   fx.build()
   verify()
-  assert.match(html(nested), /class="[^"]*pager-link prev"[^>]*gamma.html/)
+  assert.match(html(nested), /class="[^"]*pager-link prev"[^>]*old.html/)
   assert.match(html(nested), /class="[^"]*pager-link next"[^>]*beta.html/)
-  unlinkSync(fx.path('docs/tech/old.md'))
+  unlinkSync(fx.path('docs/tech/技术笔记/old.md'))
   fx.build()
-  assert.ok(!existsSync(fx.path('dist/tech/old.html')))
+  assert.ok(!existsSync(fx.path('dist/tech/技术笔记/old.html')))
   assert.deepEqual(list(html('archive/index')), paths.slice(0, 5))
   for (const f of readdirSync(fx.path('dist'), { recursive: true })) {
     if (/\.(?:js|html|json)$/.test(f)) assert.doesNotMatch(fx.read('dist/' + f), /待撤下的旧稿|tech\/old\.html/)
+  }
+})
+
+test('新栏目、中文集合和带点文件名无需手动入口，散稿和资源不发布', t => {
+  const fx = sandbox()
+  t.after(fx.dispose)
+  fx.notes()
+  fx.write('order.json', JSON.stringify({ topLevel: ['研究', 'life'] }))
+  const { sidebar, slugs } = scan(fx.dir)
+  assert.deepEqual(slugs, ['研究', 'life', 'tech'])
+  assert.deepEqual(sidebar['/life/'], [
+    { text: '日常', collapsed: true, items: [{ text: '12.15', link: '/life/日常/12.15.html' }] }
+  ])
+  fx.build()
+  assert.match(fx.read('dist/研究/index.html'), /实验日志/)
+  assert.match(fx.read('dist/life/日常/12.15.html'), /<h1[^>]*>12\.15/)
+  assert.match(fx.read('dist/研究/实验/观察.html'), /<h1[^>]*>实验日志 \(1\.0\)/)
+  assert.ok(!existsSync(fx.path('dist/life/不属于集合.html')))
+  assert.ok(!existsSync(fx.path('dist/life/日常/images/test.html')))
+  for (const file of ['index', 'archive/index']) {
+    assert.deepEqual(list(fx.read('dist/' + file + '.html')), ['/life/日常/12.15.html', '/研究/实验/观察.html'])
   }
 })
 
@@ -78,12 +99,12 @@ test('错误输入应独立阻断构建，错误可定位', t => {
   const fx = sandbox()
   t.after(fx.dispose)
   fx.seed()
-  const file = 'docs/tech/gamma.md'
+  const file = 'docs/tech/技术笔记/gamma.md'
   const original = fx.read(file)
   for (const [body, error] of [
     [original.replace('2025-08-14', '2025-02-30'), /gamma\.md.*date/],
     [original.replaceAll("'", '"'), /gamma\.md.*date/],
-    [original.replace(/^title:.*$/m, ''), /gamma\.md.*title/],
+    [original.replace(/^title:.*$/m, 'title: ""'), /gamma\.md.*title/],
     [original.replace('title:', 'draft: true\ntitle:'), /gamma\.md.*draft/],
     [original + '\n# 重复标题', /gamma\.md.*H1/],
     [original + '\n[旧链接](./moved.md)', /moved/]
@@ -92,21 +113,14 @@ test('错误输入应独立阻断构建，错误可定位', t => {
     fx.build('/', error)
   }
   fx.write(file, original)
-  fx.write('docs/bad/index.md', '# 未登记')
-  fx.build('/', /bad\/index.md/)
-  unlinkSync(fx.path('docs/bad/index.md'))
-  fx.write('docs/tech/CASE.md', original)
-  fx.build('/', /大小写冲突/)
-  unlinkSync(fx.path('docs/tech/CASE.md'))
-  for (const names of [['old.md', 'old.md'], ['web/vue'], ['absent.md']]) {
+  fx.write('docs/tech/web/bad#name.md', original)
+  fx.build('/', /bad#name/)
+  unlinkSync(fx.path('docs/tech/web/bad#name.md'))
+  for (const names of [['web', 'web'], ['web/vue'], ['absent.md']]) {
     fx.write('order.json', JSON.stringify({ tech: names }))
     fx.build('/', new RegExp('tech.*' + names[0]))
   }
   fx.write('order.json', '{}')
-  const config = fx.read('.vitepress/config/site.ts')
-  fx.write('.vitepress/config/site.ts', config.replace('pages: [', "pages: ['tech/index.md', "))
-  fx.build('/', /tech\/index.md.*路径重复/)
-  fx.write('.vitepress/config/site.ts', config)
-  unlinkSync(fx.path('docs/life/index.md'))
-  fx.build('/', /life\/index.md/)
+  unlinkSync(fx.path('docs/archive/index.md'))
+  fx.build('/', /archive\/index.md/)
 })

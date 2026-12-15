@@ -9,6 +9,6 @@
     "types": ["node", "vitepress/client"],
     "allowImportingTsExtensions": true
   },
-  "include": [".vitepress/**/*.mts", ".vitepress/**/*.ts", ".vitepress/**/*.vue", "docs/**/*.vue"],
+  "include": [".vitepress/**/*.mts", ".vitepress/**/*.ts", ".vitepress/**/*.vue", "docs/**/*.vue", "docs/**/*.paths.ts"],
   "exclude": [".vitepress/cache", ".vitepress/.temp"]
 }

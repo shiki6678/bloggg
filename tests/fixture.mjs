@@ -8,12 +8,12 @@ export const title = '跨年观测记录' + '关于浏览器与长文阅读的�
 export const phrase = '雨燕掠过深蓝色钟楼'
 export const english = 'fixtureParseClock'
 export const entries = [
-  ['life/river', '河岸写生笔记', '2026-06-12'],
+  ['life/essays/river', '河岸写生笔记', '2026-06-12'],
   [nested, title, '2026-06-12'],
   ['tech/web/vue/beta', '模板更新顺序', '2026-06-10', 'order: 0'],
-  ['life/window', '南窗的午后', '2025-11-22'],
-  ['tech/gamma', '检查构建记录', '2025-08-14'],
-  ['tech/old', '待撤下的旧稿', '2024-02-29']
+  ['life/essays/window', '南窗的午后', '2025-11-22'],
+  ['tech/技术笔记/gamma', '检查构建记录', '2025-08-14'],
+  ['tech/技术笔记/old', '待撤下的旧稿', '2024-02-29']
 ]
 export const paths = entries.map(([path]) => '/' + path + '.html')
 const extra = `
@@ -45,9 +45,16 @@ export function sandbox() {
   }
   // Avoid VitePress creating a symlink on Windows when running from a nested project.
   for (const source of ['node_modules/vue', '.vitepress/config.mts', '.vitepress/config', '.vitepress/theme',
-    '.vitepress/shared', 'docs/public', 'docs/index.md', 'docs/tech/index.md',
-    'docs/life/index.md', 'docs/archive/index.md', 'package.json']) {
+    '.vitepress/shared', 'docs/public', 'docs/index.md', 'docs/[section]',
+    'docs/archive/index.md', 'package.json']) {
     cpSync(source, path(source), { recursive: true })
+  }
+  for (const slug of ['tech', 'life']) mkdirSync(path('docs/' + slug), { recursive: true })
+  function notes() {
+    write('docs/life/日常/12.15.md', '午后的风吹过银杏树梢。')
+    write('docs/研究/实验/观察.md', '---\ntitle: 实验日志 (1.0)\n---\n\n## 过程\n\n潮汐观测样本。')
+    write('docs/life/不属于集合.md', '# 不应发布的散稿')
+    write('docs/life/日常/images/test.md', '# 不应发布的资源')
   }
   function seed() {
     for (const [slug, name, date, order = ''] of entries) {
@@ -84,7 +91,7 @@ ${feature ? extra : ''}`)
     }
   }
   return {
-    dir, path, seed, build, write,
+    dir, path, seed, notes, build, write,
     read: file => readFileSync(path(file), 'utf8'),
     dispose() {
       assert.equal(dirname(dir), process.cwd())

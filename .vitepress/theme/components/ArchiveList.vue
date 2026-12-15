@@ -10,7 +10,7 @@ const groups = byYear(posts)
   <main class="archive">
     <h1>归档</h1>
     <section v-for="[year, entries] in groups" :key="year">
-      <h2>{{ year }}</h2>
+      <h2>{{ year || '未标日期' }}</h2>
       <PostList :posts="entries" archive />
     </section>
     <PostList v-if="!groups.length" :posts="posts" archive />

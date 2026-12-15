@@ -12,7 +12,7 @@ const entries = computed(() => inSection(posts, page.value.relativePath.split('/
 <template>
   <section class="section-page">
     <h1>{{ page.title }}</h1>
-    <p>{{ page.description }}</p>
+    <p v-if="page.description">{{ page.description }}</p>
     <PostList :posts="entries" />
   </section>
 </template>

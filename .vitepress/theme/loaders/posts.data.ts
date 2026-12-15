@@ -1,18 +1,19 @@
 import { createContentLoader } from 'vitepress'
-import { resourceDirs, site } from '../../config/site'
+import { isPostSource, publicPath, resourceDirs } from '../../config/site'
 import { timeline, validatePost, type PostSummary } from '../../shared/posts'
 
 export declare const data: PostSummary[]
 
-export default createContentLoader(site.sections.map(s => s.slug + '/**/*.md'), {
+export default createContentLoader('*/*/**/*.md', {
   globOptions: {
     followSymbolicLinks: false,
-    ignore: [...site.pages, ...resourceDirs.map(name => '**/' + name + '/**')]
+    ignore: ['**/index.md', ...resourceDirs.map(name => '**/' + name + '/**')]
   },
   transform(pages): PostSummary[] {
-    return pages.filter(page => !page.url.endsWith('/') &&
-      !site.pages.includes(page.url.slice(1).replace(/\.html$/, '.md'))).map(({ url, frontmatter }) => {
-      const path = url.slice(1).replace(/\.html$/, '.md')
+    return pages.flatMap(({ url: sourceUrl, frontmatter }) => {
+      const path = sourceUrl.slice(1).replace(/\.html$/, '.md')
+      if (!isPostSource(path)) return []
+      const url = '/' + publicPath(path).replace(/\.md$/, '.html')
       const { title, date, description, tags } = validatePost(frontmatter, path)
       return { title, date, description, tags, url, section: path.split('/')[0] }
     }).sort(timeline)

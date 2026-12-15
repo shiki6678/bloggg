@@ -9,7 +9,7 @@ tags: [VitePress, Cloudflare Pages, GitHub]
 
 这个博客第一次接入 Cloudflare Pages 时，控制台里已经有了生产域名和部署记录，构建命令和输出目录却都是空的。仓库连通了，Pages 还不知道该运行什么命令、把哪些文件交给读者。
 
-要弄清楚这两项怎么填，可以从读者打开的这一页倒推。它的源文件是 `docs/tech/vitepress-cloudflare-pages.md`。VitePress 把它编译成 `dist/tech/vitepress-cloudflare-pages.html`。Pages 只需要发布 `dist` 里的内容。下面用一个只有首页和一篇文章的小站走完这个过程。
+要弄清楚这两项怎么填，可以从读者打开的这一页倒推。它的源文件是 `docs/tech/博客搭建/vitepress-cloudflare-pages.md`。为了保留最初分享的链接，站点用 VitePress 的路由重写把它编译成 `dist/tech/vitepress-cloudflare-pages.html`。Pages 只需要发布 `dist` 里的内容。下面用一个只有首页和一篇文章的小站走完这个过程。
 
 ## 从两份 Markdown 开始
 

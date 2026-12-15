@@ -38,7 +38,8 @@ export default {
         'layout-top': () => showIntro.value && frontmatter.value.layout === 'home'
           ? h(HomeIntro, { onFinish: () => { showIntro.value = false } })
           : null,
-        'home-features-before': () => h('h2', { class: 'section-heading' }, '文章分区'),
+        'home-features-before': () => frontmatter.value.features?.length
+          ? h('h2', { class: 'section-heading' }, '文章分区') : null,
         'home-features-after': () => h(RecentPosts),
         'layout-bottom': () => h(SiteFooter),
         'not-found': () => h(NotFound)

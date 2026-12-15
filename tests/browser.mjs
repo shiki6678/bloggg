@@ -12,6 +12,7 @@ try {
   console.log('Chromium', browser.version())
   await check('/', true)
   fx.seed()
+  fx.notes()
   for (const base of ['/', '/my-blog/']) await check(base, false)
   assert.deepEqual(problems, [])
 } finally {
@@ -25,7 +26,7 @@ async function check(base, empty) {
   const { server } = await serve({ root: fx.dir, port: 0, base })
   if (!server.listening) await once(server, 'listening')
   const origin = 'http://127.0.0.1:' + server.address().port
-  const url = path => origin + base + path.slice(1)
+  const url = path => new URL(base + path.slice(1), origin).href
   const context = await browser.newContext({ reducedMotion: 'reduce', colorScheme: 'light' })
   context.setDefaultTimeout(5500)
   await context.route('**/*', route => {
@@ -120,7 +121,7 @@ async function check(base, empty) {
     return result
   }
   try {
-    console.log('检查', base, empty ? '空站' : '六篇文章')
+    console.log('检查', base, empty ? '空站' : '文章与纯 Markdown')
     if (empty || base === '/') {
       for (const width of [1440, 375, 768, 1024]) {
         await page.setViewportSize({ width, height: 900 })
@@ -166,6 +167,29 @@ async function check(base, empty) {
       await el('.VPLocalSearchBox').waitFor({ state: 'hidden' })
       return
     }
+    const diary = '/life/日常/12.15.html'
+    await el('.VPNavBarMenuLink').filter({ hasText: 'life' }).click()
+    await page.waitForURL(url('/life/'))
+    const daily = el('.VPSidebarItem.level-0').filter({ hasText: '日常' })
+    const note = daily.getByRole('link', { name: '12.15', exact: true })
+    assert.equal(await note.isVisible(), false)
+    await daily.locator(':scope > .item').click()
+    await note.click()
+    await page.waitForURL(url(diary))
+    await page.reload()
+    await daily.locator('.is-active a').waitFor()
+    assert.equal(await el('main h1').innerText().then(t => t.replace(/\u200b/g, '').trim()), '12.15')
+    await go('/')
+    await el('.VPFeature').filter({ hasText: '研究' }).click()
+    await page.waitForURL(url('/研究/'))
+    await el('.VPNavBarMenuLink.active').filter({ hasText: '研究' }).waitFor()
+    await el('.posts a').filter({ hasText: '实验日志' }).click()
+    await page.waitForURL(url('/研究/实验/观察.html'))
+    await el('#local-search button').click()
+    await (await search('银杏树梢', diary)).click()
+    await page.waitForURL(u => u.href.startsWith(url(diary) + '#'))
+    await el('.vp-doc').filter({ hasText: '午后的风' }).waitFor()
+    console.log('动态栏目、日常/12.15、中文链接、刷新及全文搜索通过')
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.setViewportSize({ width: 320, height: 640 })
     await go('/')
@@ -295,7 +319,7 @@ async function check(base, empty) {
     await page.setViewportSize({ width: 375, height: 812 })
     await go('/')
     await el('.VPNavBarHamburger').click()
-    await el('.VPNavScreenMenuLink').filter({ hasText: '技术' }).click()
+    await el('.VPNavScreenMenuLink').filter({ hasText: 'tech' }).click()
     await page.waitForURL(url('/tech/'))
     await el('.VPNavScreen').waitFor({ state: 'hidden' })
     await el('.posts a').first().click()

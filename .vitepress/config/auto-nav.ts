@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import matter from 'gray-matter'
 import type { DefaultTheme } from 'vitepress'
 import { compare, timeline, validatePost } from '../shared/posts.ts'
-import { resourceDirs, sectionName, site } from './site.ts'
+import { isPostSource, isSection, publicPath, resourceDirs, site } from './site.ts'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 type Item = { name: string, nav: DefaultTheme.SidebarItem, date: string, url: string, order?: number }
@@ -37,67 +37,55 @@ function readOrder(base: string): Record<string, string[]> {
   return data
 }
 
-function sortItems(key: string, items: Item[], names: string[]) {
+function orderRanks(key: string, available: string[], names: string[]) {
   const rank = new Map<string, number>()
   for (const name of names) {
-    if (rank.has(name) || !items.some(item => item.name === name)) {
+    if (rank.has(name) || !available.includes(name)) {
       throw new Error(`order.json · ${key} → ${name} 重复或失效，请填写当前目录下有效的直接子项`)
     }
     rank.set(name, rank.size)
   }
+  return (name: string) => rank.get(name) ?? Infinity
+}
+
+function sortItems(key: string, items: Item[], names: string[]) {
+  const rank = orderRanks(key, items.map(item => item.name), names)
   return items.sort((a, b) =>
-    (rank.get(a.name) ?? Infinity) - (rank.get(b.name) ?? Infinity) ||
-    Number(!!a.date) - Number(!!b.date) ||
+    rank(a.name) - rank(b.name) ||
+    Number(!!b.nav.items) - Number(!!a.nav.items) ||
     (a.order ?? Infinity) - (b.order ?? Infinity) ||
     timeline(a, b)
   ).map(item => item.nav)
 }
 
-function sectionGroups(section: string, children: DefaultTheme.SidebarItem[]) {
-  const groups: DefaultTheme.SidebarItem[] = []
-  const label = site.groups[section] ?? sectionName(section)
-  let posts: DefaultTheme.SidebarItem[] | undefined
-  let part = 0
-  // order.json 可以把目录插在两篇文章之间。只合并相邻文章，保留上下篇的顺序。
-  for (const child of children) {
-    if (child.items) {
-      groups.push(child)
-      posts = undefined
-      continue
-    }
-    if (!posts) {
-      posts = []
-      part++
-      const text = part === 1 ? label : `${label}（${part}）`
-      groups.push({ text, collapsed: true, items: posts })
-    }
-    posts.push(child)
-  }
-  return groups
+export function discoverSections(base = root) {
+  return readdirSync(join(base, 'docs'), { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && isSection(entry.name))
+    .map(entry => entry.name)
+    .sort(compare)
 }
 
 export function scan(base = root) {
   const docs = join(base, 'docs')
   const order = readOrder(base)
-  const sections = new Set(site.sections.map(s => s.slug))
-  const required = new Set<string>()
-  for (const path of [...site.pages, ...site.sections.map(s => s.slug + '/index.md')]) {
-    const id = path.toLowerCase()
-    if (required.has(id) || path !== id) throw new Error(`site.ts · docs/${path} 路径重复或大小写冲突`)
-    required.add(id)
-  }
+  const slugs = discoverSections(base)
+  const preferred = site.sectionDetails.map(s => s.slug).filter(slug => slugs.includes(slug))
+  const rank = orderRanks('topLevel', slugs, order.topLevel ?? preferred)
+  slugs.sort((a, b) => rank(a) - rank(b) || compare(a, b))
+  delete order.topLevel
+  const required = new Set(site.pages)
   const sidebar: DefaultTheme.SidebarMulti = {}
   const srcExclude: string[] = []
   const articles = new Set<string>()
 
   function walk(dir: string): DefaultTheme.SidebarItem[] {
     const items: Item[] = []
-    const section = dir.split('/')[0]
     const entries = readdirSync(join(docs, dir), { withFileTypes: true })
     const seen = new Map<string, { path: string, isDir: boolean }>()
     for (const entry of entries) {
       const { name } = entry
       const path = dir ? dir + '/' + name : name
+      if (path === '[section]') continue // VitePress dynamic route template
       if (entry.isSymbolicLink() || name.startsWith('.') || resourceDirs.includes(name)) {
         srcExclude.push(path, path + '/**')
         continue
@@ -109,34 +97,42 @@ export function scan(base = root) {
     }
     for (const { path, isDir } of seen.values()) {
       const name = path.split('/').at(-1)!
-      if (!/^[a-z0-9-]+$/.test(isDir ? name : name.replace(/\.md$/, ''))) {
-        throw new Error(`docs/${path} · 路径请使用小写英文、数字和短横线及 .md 后缀，检查大小写冲突`)
+      if (!isDir && required.delete(path)) {
+        if (parseMarkdown(join(docs, path), path).data.draft) throw new Error(`docs/${path} · 入口不可为 draft`)
+        continue
+      }
+      if (!isDir && !isPostSource(path)) {
+        srcExclude.push(path)
+        continue
+      }
+      if (!/^[\p{L}\p{N}_-][\p{L}\p{N}_. ()（）-]*$/u.test(isDir ? name : name.slice(0, -3))) {
+        throw new Error(`docs/${path} · 请使用中文、字母、数字、空格、点、括号、下划线或短横线及 .md 后缀`)
       }
       if (isDir) {
         const children = walk(path)
-        if (!children.length) continue
-        if (!dir) sidebar['/' + name + '/'] = sectionGroups(name, children)
-        else items.push({ name, date: '', url: path, nav: {
-          text: site.groups[path] ?? name, collapsed: true, items: children
-        } })
+        if (!dir) {
+          if (isSection(name) && children.length) sidebar['/' + name + '/'] = children
+        } else if (children.length) {
+          items.push({ name, date: '', url: path, nav: {
+            text: site.groups[path] ?? name, collapsed: true, items: children
+          } })
+        }
         continue
       }
 
       const { data, matter: yaml } = parseMarkdown(join(docs, path), path)
-      if (data.draft) throw new Error(`docs/${path} · draft 请移至 drafts/`)
-      if (required.delete(path)) continue
-      if (!sections.has(section)) throw new Error(`docs/${path} · 未登记栏目或独立页`)
-      if (name === 'index.md') continue
       const { title, date, order } = validatePost(data, path)
-      if (!/^date:[ \t]*'\d{4}-\d{2}-\d{2}'[ \t]*(?:#.*)?\r?$/m.test(yaml)) {
+      if (date && !/^date:[ \t]*'\d{4}-\d{2}-\d{2}'[ \t]*(?:#.*)?\r?$/m.test(yaml)) {
         throw new Error(`docs/${path} · date 请使用单引号`)
       }
-      const url = '/' + path.replace(/\.md$/, '.html')
-      articles.add(path)
-      items.push({ name, date, order, url, nav: { text: title, link: url } })
+      const route = publicPath(path)
+      const url = '/' + route.replace(/\.md$/, '.html')
+      articles.add(route)
+      const text = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+      items.push({ name, date, order, url, nav: { text, link: url } })
     }
-    const names = Object.hasOwn(order, dir) && sections.has(section) ? order[dir] : []
-    if (sections.has(section)) delete order[dir]
+    const names = Object.hasOwn(order, dir) ? order[dir] : []
+    delete order[dir]
     return sortItems(dir, items, names)
   }
 
@@ -145,5 +141,5 @@ export function scan(base = root) {
   for (const [key, names] of Object.entries(order)) {
     throw new Error(`order.json · 目录 ${key} 不存在或未登记，请修正 ${names.join(', ')}`)
   }
-  return { sidebar, srcExclude, articles }
+  return { sidebar, srcExclude, articles, slugs }
 }

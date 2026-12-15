@@ -4,8 +4,8 @@ const { frontmatter } = useData()
 </script>
 
 <template>
-  <div class="article-meta">
-    <time :datetime="frontmatter.date">{{ frontmatter.date }}</time>
+  <div v-if="frontmatter.date || frontmatter.tags?.length" class="article-meta">
+    <time v-if="frontmatter.date" :datetime="frontmatter.date">{{ frontmatter.date }}</time>
     <span v-for="tag in frontmatter.tags" :key="tag">{{ tag }}</span>
   </div>
 </template>
