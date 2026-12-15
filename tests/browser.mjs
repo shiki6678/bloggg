@@ -195,7 +195,8 @@ async function check(base, empty) {
     await go('/')
     await intro.waitFor()
     assert.equal(await intro.locator('.intro-name').innerText(), 'shiki667')
-    assert.equal(await intro.locator('.intro-description').innerText(), await el('.VPHero .tagline').innerText())
+    assert.equal(await intro.innerText(), 'shiki667')
+    assert.equal(await el('.VPHero .tagline').count(), 0)
     assert.equal(await intro.evaluate(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight), true)
     await fits()
     await checkPageTurn()
@@ -206,7 +207,7 @@ async function check(base, empty) {
     await go('/')
     const timings = await intro.evaluate(layer => {
       const style = getComputedStyle(layer)
-      const parts = [layer.parentElement, ...layer.querySelectorAll('.intro-name, .intro-description, .shimmer')]
+      const parts = [layer.parentElement, ...layer.querySelectorAll('.intro-name, .shimmer')]
       return {
         background: style.backgroundColor, pointer: style.pointerEvents,
         times: parts.map(part => {
@@ -219,7 +220,7 @@ async function check(base, empty) {
     })
     assert.deepEqual(timings, {
       background: 'rgb(11, 11, 12)', pointer: 'none', animated: true,
-      times: [['0.8s', '1.1s'], ['1.9s', '0s'], ['0.6s', '0s'], ['0.45s', '0.35s']]
+      times: [['0.8s', '1.1s'], ['1.9s', '0s'], ['0.6s', '0s']]
     })
     assert.equal(await el('.VPHome .slide-in').count(), 0)
     await checkPageTurn()

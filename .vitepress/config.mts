@@ -102,7 +102,6 @@ export default defineConfig({
       Object.assign(page.frontmatter, {
         hero: {
           name: site.name,
-          tagline: site.description,
           actions: [
             ...(sections.length ? [{ theme: 'brand', text: '开始阅读', link: sections[0].link }] : []),
             { theme: 'alt', text: '查看归档', link: '/archive/' }

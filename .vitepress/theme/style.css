@@ -109,7 +109,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   pointer-events: none;
 }
 .VPHero .name { margin-inline: auto; font-size: clamp(2.25rem, 5vw, 4rem); line-height: 1.24; letter-spacing: .04em; }
-.VPHero .tagline { margin: 0 auto; font-size: clamp(16px, 2vw, 20px); line-height: 1.8; font-weight: 400; padding-top: 16px; text-wrap: balance; }
 .VPHero .actions { justify-content: center; padding-top: 24px; }
 .VPHero .VPButton.medium { line-height: 44px; font-size: 15px; padding: 0 24px; border-radius: 12px; }
 .VPHero .brand::after {

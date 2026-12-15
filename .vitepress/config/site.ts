@@ -14,7 +14,7 @@ export function isPostSource(path: string) {
 export const site = {
   name: 'shiki667',
   lang: 'zh-CN',
-  description: '记录技术实践，也写下生活中的所见所想。',
+  description: 'shiki667 的个人博客',
   sectionDetails: [
     {
       slug: 'tech', description: '编程笔记、开发工具与项目实践。',
