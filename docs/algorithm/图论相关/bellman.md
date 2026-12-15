@@ -1,9 +1,9 @@
 ---
 title: bellman算法的实现
-data: '2026-12-15'
+date: '2026-12-15'
 description: bellman算法的实现过程以及应用场景
 ---
-# 贝尔曼算法
+# bellman算法的实现
 
 ## 算法解决
 
